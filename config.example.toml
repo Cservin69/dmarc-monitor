@@ -1,0 +1,69 @@
+# dmarc-monitor configuration.
+#
+# Copy to ~/.config/dmarc-monitor/config.toml (or run `dmarc-monitor init-config`),
+# then set your real values. No secrets here — the SMTP password lives only in
+# the macOS Keychain. All values below are generic placeholders.
+
+# Monitored organisational domain (informational; the parser always uses each
+# report's own policy_published/domain).
+domain = "example.com"
+
+# Base directory for all on-disk state (raw archive, parsed JSON, rendered
+# reports, idempotency state). A leading ~ is expanded.
+data_dir = "~/.local/share/dmarc-monitor"
+
+[imap]
+host = "imap.example.com"
+port = 993                 # IMAPS (implicit TLS)
+username = "user@example.com"
+mailbox = "INBOX"          # legacy; used only if folders is empty and auto finds nothing
+# Folders to scan. Leave EMPTY for auto-discovery: INBOX plus any folder whose
+# name contains "dmarc"/"report" (reports are often auto-filed by a mail rule).
+# Set explicit names to narrow, or include "*" / "ALL" to scan every folder.
+folders = []
+trash_mailbox = "Trash"    # processed mail is MOVED here (never deleted)
+# IMAP SEARCH used in EXPLICIT-folder mode. Auto-discovery / --all-folders use
+# ALL automatically (so already-read reports are still found).
+search = "UNSEEN"
+
+[smtp]
+host = "smtp.example.com"
+port = 465                 # SMTPS (implicit TLS)
+username = "user@example.com"
+from = "user@example.com"
+alert_to = "user@example.com"
+alert_threshold = 70       # email only when max severity >= this (serious threats)
+
+[cleanup]
+# Master switch for moving processed mail to Trash. Off by default; turn on
+# (or pass --enable-cleanup) only once a dry run looks right.
+enable = false
+
+[retention]
+# Anti-bloat: prune archive/report files older than these windows (days).
+# 0 disables pruning for that kind. Raw reports are tiny, so kept longer.
+reports_days = 180
+raw_days = 730
+parsed_days = 730
+
+[keychain]
+# This tool's OWN Keychain generic-password item (account = smtp username).
+service = "dmarc-monitor.smtp"
+# Optional `clone-credential`: copy non-secret SMTP settings + the password from
+# another app's per-tenant config + Keychain. Generic placeholders below.
+source_dir = "~/.config/credential-source"   # holds <tenant>/seller.toml
+source_service_prefix = "app.smtp"            # Keychain service = <prefix>.<tenant>
+source_account = "smtp_password"
+tenant = "prod"
+
+# Trusted forwarders/relays. Allowlisted sources are reclassified as
+# `trusted-forwarder` (severity 0, never alerted, not counted as spoofing).
+# Match by ANY of: ip (exact or IPv4 CIDR), domain (transport/SPF/DKIM domain
+# or subdomain), ptr (reverse-DNS host or subdomain). Example (synthetic):
+#
+# [[allowlist]]
+# ip = "203.0.113.200"
+# domain = "forwarder.example"
+# ptr = "mx.forwarder.example"
+# note = "example trusted relay"
+allowlist = []

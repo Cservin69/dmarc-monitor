@@ -1,0 +1,12 @@
+# Rust build output (this project builds with an external CARGO_TARGET_DIR, but
+# ignore an in-tree target/ too).
+/target
+target/
+**/*.rs.bk
+
+# Local runtime state / generated reports, if data_dir is pointed inside the repo.
+/data
+/.dmarc-build
+
+# macOS
+.DS_Store

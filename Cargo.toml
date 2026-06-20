@@ -1,0 +1,62 @@
+[package]
+name = "dmarc-monitor"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.74"
+license = "MIT"
+description = "Local DMARC aggregate (RUA) report monitor: fetch from IMAP, parse, classify sources, report and alert. File-based, no database."
+readme = "README.md"
+
+[lib]
+name = "dmarc_monitor"
+path = "src/lib.rs"
+
+[[bin]]
+name = "dmarc-monitor"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+roxmltree = "0.20"
+flate2 = "1"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+mail-parser = "0.9"
+# IMAP: mature crate that handles SEARCH/FETCH quoting + literals correctly.
+# default features pull native-tls (OpenSSL); we supply rustls+ring ourselves.
+imap = { version = "2.4", default-features = false }
+# TLS for IMAP, pinned to the pure-Rust `ring` provider (no OpenSSL, no cmake).
+rustls = { version = "0.23", default-features = false, features = [
+    "ring",
+    "std",
+    "tls12",
+    "logging",
+] }
+webpki-roots = "1"
+# SMTP: lettre's rustls-tls also selects the ring provider (no aws-lc-rs).
+lettre = { version = "0.11", default-features = false, features = [
+    "builder",
+    "smtp-transport",
+    "rustls-tls",
+] }
+# Reverse-DNS (PTR) lookups for the trusted-forwarder allowlist (libc resolver).
+dns-lookup = "2"
+
+# macOS Keychain via the Security framework API — the password is passed as
+# bytes, never on the argv (so it is not visible in `ps`). macOS-only; the
+# non-macOS build uses stub functions, so Linux CI still compiles and lints.
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = "2"
+
+[dev-dependencies]
+# Used by integration tests to synthesise .gz / .zip containers in-memory.
+flate2 = "1"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[profile.release]
+strip = true
+lto = "thin"
